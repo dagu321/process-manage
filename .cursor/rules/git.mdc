@@ -1,0 +1,27 @@
+---
+alwaysApply: true
+---
+# git提交规范
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+##type类型
+ 1.feat: 新功能
+ 2.fix: Bug 修复
+ 3.docs: 文档更新
+ 4.style: 代码格式调整
+ 5.refactor: 重构
+ 6.perf: 性能优化
+ 7.test: 测试相关
+ 8.chore: 构建/工具链相关
+ 9.mock: Mock 数据相关
+示例
+feat(user): 添加用户登录功能
+
+- 实现登录表单组件
+- 添加 Mock 登录接口
+- 集成状态管理
+
+Closes #123

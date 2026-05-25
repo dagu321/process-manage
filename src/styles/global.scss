@@ -1,0 +1,19 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+}
+
+.el-table {
+  th {
+    background-color: #1a6fb5 !important;
+    color: #fff !important;
+    font-weight: 500;
+    padding: 8px 0;
+  }
+}

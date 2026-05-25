@@ -1,0 +1,33 @@
+---
+alwaysApply: true
+---
+## Mock 数据策略
+
+### Mock 数据原则
+1. **模拟真实数据结构**：Mock 数据应与后端接口约定的数据结构完全一致
+2. **覆盖边界情况**：包含正常数据、空数据、错误状态
+3. **支持延迟模拟**：模拟网络请求延迟（300-1000ms）
+4. **可快速切换**：通过环境变量或配置文件一键切换 Mock/真实 API
+
+### Mock 实现方案
+```javascript
+// 推荐使用 MSW (Mock Service Worker) 或 vite-plugin-mock
+// 示例：开发环境 Mock 配置
+const isMockEnabled = import.meta.env.VITE_USE_MOCK === 'true'
+
+// API 请求封装
+const request = async (url, options) => {
+  if (isMockEnabled) {
+    // 返回 Mock 数据
+    return getMockResponse(url, options)
+  }
+  // 真实请求
+  return fetch(url, options)
+}
+
+```
+
+### Mock 数据更新时机
+- 后端接口文档更新时，同步更新 Mock 数据结构
+- 新增功能时，先编写 Mock 数据
+- Bug 修复时，补充相应场景的 Mock 数据
