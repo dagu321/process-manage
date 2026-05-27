@@ -60,7 +60,7 @@ export default class DepartmentTree extends Vue {
 
     &.is-active {
       background: #d9ecff;
-      color: #1a6fb5;
+      color: #409eff;
       font-weight: 500;
     }
   }

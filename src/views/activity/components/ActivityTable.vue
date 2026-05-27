@@ -7,8 +7,10 @@
       stripe
       size="small"
       style="width: 100%"
-      max-height="calc(100vh - 260px)"
+      height="calc(100vh - 180px)"
+      @selection-change="handleSelectionChange"
     >
+      <el-table-column type="selection" width="55" align="center" />
       <el-table-column type="index" label="序号" width="55" align="center" />
       <el-table-column prop="name" label="作业名称" min-width="160" show-overflow-tooltip />
       <el-table-column prop="code" label="作业编号" width="150" show-overflow-tooltip />
@@ -22,9 +24,8 @@
           {{ row.isAnnualRoutine ? '是' : '否' }}
         </template>
       </el-table-column>
-      <el-table-column prop="lastNode" label="最后节点" width="100" align="center" />
+      <el-table-column prop="lastNodeDate" label="最后节点" width="160" align="center" show-overflow-tooltip />
       <el-table-column prop="advanceStartDays" label="提前启动时间/天" width="130" align="center" />
-      <el-table-column prop="estimatedHours" label="预计工时（天）" width="120" align="center" />
       <el-table-column prop="version" label="版本" width="60" align="center">
         <template slot-scope="{ row }">
           {{ 'V' + row.version }}
@@ -37,26 +38,32 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="流程状态" width="100" align="center">
+        <template slot-scope="{ row }">
+          <el-tag v-if="row.processStatus" :type="processStatusTagType(row.processStatus)" size="mini">
+            {{ processStatusLabel(row.processStatus) }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="ownerName" label="作业owner" width="100" align="center" />
       <el-table-column label="操作" width="200" fixed="right" align="center">
         <template slot-scope="{ row }">
-          <template v-if="row.status === 'draft'">
+          <template v-if="canEditOrDelete(row)">
             <el-button type="text" size="mini" @click="$emit('edit', row)">编辑</el-button>
             <el-button type="text" size="mini" class="danger-btn" @click="$emit('delete', row)">删除</el-button>
-            <el-button type="text" size="mini" @click="$emit('submit-approval', row)">提交审批</el-button>
           </template>
-          <template v-else-if="row.status === 'published'">
+          <template v-else-if="canShowPublishedOps(row)">
             <el-button type="text" size="mini" @click="$emit('change-activity', row)">更改</el-button>
-            <el-button type="text" size="mini" @click="$emit('create-task', row)">发起任务</el-button>
+            <el-button
+              v-if="canCreateTask(row)"
+              type="text"
+              size="mini"
+              @click="$emit('create-task', row)"
+            >
+              发起任务
+            </el-button>
             <el-button type="text" size="mini" @click="$emit('share', row)">共享</el-button>
             <el-button type="text" size="mini" @click="$emit('transfer', row)">转交</el-button>
-          </template>
-          <template v-else-if="row.status === 'pending_approval'">
-            <span class="text-muted">审批中</span>
-          </template>
-          <template v-else-if="row.status === 'modifying'">
-            <el-button type="text" size="mini" @click="$emit('edit', row)">编辑</el-button>
-            <el-button type="text" size="mini" @click="$emit('submit-approval', row)">提交审批</el-button>
           </template>
         </template>
       </el-table-column>
@@ -78,7 +85,13 @@
 
 <script lang="ts">
 import { Component, Prop, Vue } from 'vue-property-decorator';
-import { IActivity, ActivityStatus, STATUS_MAP } from '@/types/activity';
+import {
+  IActivity,
+  ActivityStatus,
+  ProcessStatus,
+  STATUS_MAP,
+  PROCESS_STATUS_MAP,
+} from '@/types/activity';
 
 @Component({ name: 'ActivityTable' })
 export default class ActivityTable extends Vue {
@@ -88,16 +101,47 @@ export default class ActivityTable extends Vue {
   @Prop({ type: Number, default: 1 }) readonly pageNum!: number;
   @Prop({ type: Number, default: 20 }) readonly pageSize!: number;
 
+  handleSelectionChange(selection: IActivity[]): void {
+    this.$emit('selection-change', selection);
+  }
+
+  canEditOrDelete(row: IActivity): boolean {
+    return (
+      row.status === 'unpublished'
+      && (row.processStatus === 'pending' || row.processStatus === 'rejected')
+    );
+  }
+
+  canShowPublishedOps(row: IActivity): boolean {
+    return row.status === 'published' && row.processStatus === 'approved';
+  }
+
+  canCreateTask(row: IActivity): boolean {
+    return row.status === 'published' && row.isAnnualRoutine;
+  }
+
   statusLabel(status: ActivityStatus): string {
     return STATUS_MAP[status] || status;
   }
 
+  processStatusLabel(status: ProcessStatus): string {
+    return PROCESS_STATUS_MAP[status] || status;
+  }
+
   statusTagType(status: ActivityStatus): string {
     const map: Record<ActivityStatus, string> = {
-      draft: 'info',
-      pending_approval: 'warning',
+      unpublished: 'info',
       published: 'success',
-      modifying: '',
+    };
+    return map[status] || 'info';
+  }
+
+  processStatusTagType(status: ProcessStatus): string {
+    const map: Record<ProcessStatus, string> = {
+      pending: 'info',
+      approving: 'warning',
+      approved: 'success',
+      rejected: 'danger',
     };
     return map[status] || 'info';
   }
@@ -119,11 +163,6 @@ export default class ActivityTable extends Vue {
 
   .danger-btn {
     color: #f56c6c;
-  }
-
-  .text-muted {
-    color: #909399;
-    font-size: 12px;
   }
 }
 </style>

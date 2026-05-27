@@ -1,4 +1,6 @@
-export type ActivityStatus = 'draft' | 'pending_approval' | 'published' | 'modifying';
+export type ActivityStatus = 'unpublished' | 'published';
+
+export type ProcessStatus = 'pending' | 'approving' | 'approved' | 'rejected';
 
 export interface IActivity {
   id: string;
@@ -11,11 +13,11 @@ export interface IActivity {
   relatedSystem: string;
   securityLevel: string;
   isAnnualRoutine: boolean;
-  lastNode: string;
+  lastNodeDate: string;
   advanceStartDays: number;
-  estimatedHours: number;
   version: number;
   status: ActivityStatus;
+  processStatus: ProcessStatus;
   ownerId: string;
   ownerName: string;
 }
@@ -23,11 +25,26 @@ export interface IActivity {
 export interface IDepartment {
   id: string;
   name: string;
-  businessDomainCount: number;
+}
+
+export interface ITreeNode {
+  id: string;
+  label: string;
+  children?: ITreeNode[];
+}
+
+export type TreeCategory = 'department' | 'profession' | 'domain';
+
+export interface ITreeSelectPayload {
+  type: TreeCategory;
+  id: string;
+  label: string;
 }
 
 export interface IActivityQueryParams {
   departmentId?: string;
+  professionId?: string;
+  domainId?: string;
   tab?: 'all' | 'department' | 'mine';
   keyword?: string;
   pageNum: number;
@@ -54,8 +71,13 @@ export interface ITransferParams {
 }
 
 export const STATUS_MAP: Record<ActivityStatus, string> = {
-  draft: '未发布',
-  pending_approval: '审批中',
+  unpublished: '未发布',
   published: '已发布',
-  modifying: '更改中',
+};
+
+export const PROCESS_STATUS_MAP: Record<ProcessStatus, string> = {
+  pending: '待审批',
+  approving: '审批中',
+  approved: '审批通过',
+  rejected: '已驳回',
 };

@@ -1,15 +1,15 @@
 import Vue from 'vue';
 import ElementUI from 'element-ui';
+import locale from 'element-ui/lib/locale/lang/zh-CN';
 import 'element-ui/lib/theme-chalk/index.css';
 import App from './App.vue';
 import router from './router';
 import '@/styles/global.scss';
 
-Vue.use(ElementUI, { size: 'small' });
+Vue.use(ElementUI, { locale, size: 'small' });
 Vue.config.productionTip = false;
 
-const isMockEnabled = process.env.VITE_USE_MOCK !== 'false';
-if (isMockEnabled) {
+if (__USE_MOCK__) {
   require('./api/mock');
 }
 

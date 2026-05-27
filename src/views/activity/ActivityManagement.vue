@@ -1,46 +1,36 @@
 <template>
   <div class="activity-management">
     <div class="activity-management__left">
-      <DepartmentTree
-        :departments="departments"
-        :active-id="queryParams.departmentId"
-        @select="handleDeptSelect"
+      <CategoryTree
+        :department-data="departmentTreeData"
+        :profession-data="professionTreeData"
+        :domain-data="domainTreeData"
+        @select="handleTreeSelect"
       />
     </div>
     <div class="activity-management__right">
-      <div class="activity-management__tabs">
-        <el-tabs v-model="activeTab" @tab-click="handleTabChange">
-          <el-tab-pane label="老版" name="old" />
-          <el-tab-pane label="新版" name="new" />
-          <el-tab-pane label="生成概算" name="estimate" />
-        </el-tabs>
-      </div>
-      <div class="activity-management__sub-tabs">
+      <div class="activity-management__toolbar">
         <el-radio-group v-model="queryParams.tab" size="small" @change="handleSubTabChange">
           <el-radio-button label="all">全部</el-radio-button>
           <el-radio-button label="department">本处室的</el-radio-button>
           <el-radio-button label="mine">我的</el-radio-button>
         </el-radio-group>
-        <div class="activity-management__sub-tabs-extra">
-          <span class="batch-link" @click="handleBatchApproval">批量审批</span>
-          <span class="batch-link" @click="handleBatchRegister">批量登录</span>
-        </div>
-      </div>
-      <div class="activity-management__toolbar">
-        <el-input
-          v-model="queryParams.keyword"
-          placeholder="请输入关键字搜索"
-          prefix-icon="el-icon-search"
-          clearable
-          size="small"
-          style="width: 240px"
-          @clear="loadActivityList"
-          @keyup.enter.native="loadActivityList"
-        />
-        <div class="activity-management__toolbar-btns">
-          <el-button type="primary" size="small" @click="handleCreate">新增</el-button>
-          <el-button type="primary" size="small" @click="handleExport">导出</el-button>
-          <el-button type="primary" size="small" @click="handleTemplateDeliver">模版交付</el-button>
+        <div class="activity-management__toolbar-right">
+          <el-input
+            v-model="queryParams.keyword"
+            placeholder="请输入关键字搜索"
+            prefix-icon="el-icon-search"
+            clearable
+            size="small"
+            style="width: 240px"
+            @clear="loadActivityList"
+            @keyup.enter.native="loadActivityList"
+          />
+          <div class="activity-management__toolbar-btns">
+            <el-button type="primary" size="small" @click="handleCreate">新增</el-button>
+            <el-button type="primary" size="small" @click="handleExport">导出</el-button>
+            <el-button type="primary" size="small" @click="handleOneClickTransfer">一键转交</el-button>
+          </div>
         </div>
       </div>
       <ActivityTable
@@ -51,9 +41,9 @@
         :page-size="queryParams.pageSize"
         @page-change="handlePageChange"
         @size-change="handleSizeChange"
+        @selection-change="handleSelectionChange"
         @edit="handleEdit"
         @delete="handleDelete"
-        @submit-approval="handleSubmitApproval"
         @change-activity="handleChangeActivity"
         @create-task="handleCreateTask"
         @share="handleShare"
@@ -65,24 +55,35 @@
 
 <script lang="ts">
 import { Component, Vue } from 'vue-property-decorator';
-import { IActivity, IActivityQueryParams, IDepartment } from '@/types/activity';
-import { getActivityList, getDepartmentTree, deleteActivity, submitApproval, shareActivity } from '@/api/modules/activity';
-import DepartmentTree from './components/DepartmentTree.vue';
+import { IActivity, IActivityQueryParams, ITreeNode, ITreeSelectPayload } from '@/types/activity';
+import {
+  getActivityList,
+  getDepartmentTree,
+  getProfessionTree,
+  getDomainTree,
+  deleteActivity,
+  shareActivity,
+} from '@/api/modules/activity';
+import CategoryTree from './components/CategoryTree.vue';
 import ActivityTable from './components/ActivityTable.vue';
 
 @Component({
   name: 'ActivityManagement',
-  components: { DepartmentTree, ActivityTable },
+  components: { CategoryTree, ActivityTable },
 })
 export default class ActivityManagement extends Vue {
-  activeTab = 'new';
-  departments: IDepartment[] = [];
+  departmentTreeData: ITreeNode[] = [];
+  professionTreeData: ITreeNode[] = [];
+  domainTreeData: ITreeNode[] = [];
   activityList: IActivity[] = [];
+  selectedActivities: IActivity[] = [];
   loading = false;
   total = 0;
 
   queryParams: IActivityQueryParams = {
     departmentId: '',
+    professionId: '',
+    domainId: '',
     tab: 'all',
     keyword: '',
     pageNum: 1,
@@ -90,16 +91,22 @@ export default class ActivityManagement extends Vue {
   };
 
   created(): void {
-    this.loadDepartments();
+    this.loadTreeData();
     this.loadActivityList();
   }
 
-  async loadDepartments(): Promise<void> {
+  async loadTreeData(): Promise<void> {
     try {
-      const res = await getDepartmentTree();
-      this.departments = res.data;
+      const [deptRes, profRes, domainRes] = await Promise.all([
+        getDepartmentTree(),
+        getProfessionTree(),
+        getDomainTree(),
+      ]);
+      this.departmentTreeData = deptRes.data;
+      this.professionTreeData = profRes.data;
+      this.domainTreeData = domainRes.data;
     } catch (e) {
-      console.error('[ActivityManagement] loadDepartments', e);
+      console.error('[ActivityManagement] loadTreeData', e);
     }
   }
 
@@ -116,13 +123,21 @@ export default class ActivityManagement extends Vue {
     }
   }
 
-  handleDeptSelect(deptId: string): void {
-    this.queryParams.departmentId = deptId;
-    this.queryParams.pageNum = 1;
-    this.loadActivityList();
-  }
+  handleTreeSelect(payload: ITreeSelectPayload): void {
+    this.queryParams.departmentId = '';
+    this.queryParams.professionId = '';
+    this.queryParams.domainId = '';
 
-  handleTabChange(): void {
+    if (payload.id) {
+      if (payload.type === 'department') {
+        this.queryParams.departmentId = payload.id;
+      } else if (payload.type === 'profession') {
+        this.queryParams.professionId = payload.id;
+      } else if (payload.type === 'domain') {
+        this.queryParams.domainId = payload.id;
+      }
+    }
+
     this.queryParams.pageNum = 1;
     this.loadActivityList();
   }
@@ -143,28 +158,28 @@ export default class ActivityManagement extends Vue {
     this.loadActivityList();
   }
 
+  handleSelectionChange(selection: IActivity[]): void {
+    this.selectedActivities = selection;
+  }
+
   handleCreate(): void {
-    this.$message.info('新增活动功能待开发');
+    this.$router.push({ name: 'ActivityCreate' });
   }
 
   handleExport(): void {
     this.$message.info('导出功能待开发');
   }
 
-  handleTemplateDeliver(): void {
-    this.$message.info('模版交付功能待开发');
-  }
-
-  handleBatchApproval(): void {
-    this.$message.info('批量审批功能待开发');
-  }
-
-  handleBatchRegister(): void {
-    this.$message.info('批量登录功能待开发');
+  handleOneClickTransfer(): void {
+    if (!this.selectedActivities.length) {
+      this.$message.warning('请先勾选需要转交的活动');
+      return;
+    }
+    this.$message.info(`已选中 ${this.selectedActivities.length} 条活动，一键转交功能待开发`);
   }
 
   handleEdit(row: IActivity): void {
-    this.$message.info(`编辑活动：${row.name}`);
+    this.$router.push({ name: 'ActivityEdit', params: { id: row.id } });
   }
 
   async handleDelete(row: IActivity): Promise<void> {
@@ -182,23 +197,8 @@ export default class ActivityManagement extends Vue {
     }
   }
 
-  async handleSubmitApproval(row: IActivity): Promise<void> {
-    try {
-      await this.$confirm(`确定提交「${row.name}」进行审批吗？`, '提示', {
-        type: 'info',
-      });
-      await submitApproval(row.id);
-      this.$message.success('提交审批成功');
-      this.loadActivityList();
-    } catch (e) {
-      if (e !== 'cancel') {
-        console.error('[ActivityManagement] handleSubmitApproval', e);
-      }
-    }
-  }
-
   handleChangeActivity(row: IActivity): void {
-    this.$message.info(`更改活动：${row.name}，版本号将递增`);
+    this.$router.push({ name: 'ActivityEdit', params: { id: row.id } });
   }
 
   handleCreateTask(row: IActivity): void {
@@ -247,44 +247,18 @@ export default class ActivityManagement extends Vue {
     overflow: hidden;
   }
 
-  &__tabs {
-    .el-tabs {
-      margin-bottom: 0;
-    }
-
-    ::v-deep .el-tabs__header {
-      margin-bottom: 8px;
-    }
-  }
-
-  &__sub-tabs {
-    display: flex;
-    align-items: center;
-    margin-bottom: 12px;
-
-    .batch-link {
-      margin-left: 16px;
-      color: #1a6fb5;
-      cursor: pointer;
-      font-size: 13px;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
-  }
-
-  &__sub-tabs-extra {
-    margin-left: auto;
-    display: flex;
-    gap: 12px;
-  }
-
   &__toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  &__toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   &__toolbar-btns {

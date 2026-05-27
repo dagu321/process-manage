@@ -2,7 +2,7 @@ import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import { Message } from 'element-ui';
 
 const service = axios.create({
-  baseURL: '/api',
+  baseURL: __API_BASE_URL__,
   timeout: 15000,
 });
 

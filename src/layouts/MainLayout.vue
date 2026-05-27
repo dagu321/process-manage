@@ -1,7 +1,6 @@
 <template>
   <div class="main-layout">
     <div class="main-layout__header">
-      <div class="main-layout__logo">管理员台</div>
       <div class="main-layout__nav">
         <span
           v-for="item in navItems"
@@ -22,7 +21,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, Watch } from 'vue-property-decorator';
 
 interface INavItem {
   label: string;
@@ -35,10 +34,26 @@ export default class MainLayout extends Vue {
 
   navItems: INavItem[] = [
     { label: '活动管理库', path: '/activity' },
-    { label: '工序管理', path: '/process' },
-    { label: '可视配置', path: '/visual-config' },
-    { label: '文件管理', path: '/file-manage' },
+    { label: '任务管理', path: '/task' },
+    { label: '工作台', path: '/workbench' },
+    { label: '基础配置', path: '/basic-config' },
   ];
+
+  created(): void {
+    this.syncCurrentNav();
+  }
+
+  @Watch('$route')
+  onRouteChange(): void {
+    this.syncCurrentNav();
+  }
+
+  syncCurrentNav(): void {
+    const matched = this.navItems.find((item) => this.$route.path.startsWith(item.path));
+    if (matched) {
+      this.currentNav = matched.path;
+    }
+  }
 
   handleNavClick(item: INavItem): void {
     this.currentNav = item.path;
@@ -57,18 +72,12 @@ export default class MainLayout extends Vue {
 
   &__header {
     height: 48px;
-    background: #1a6fb5;
+    background: #409eff;
     display: flex;
     align-items: center;
     padding: 0 20px;
     color: #fff;
     flex-shrink: 0;
-  }
-
-  &__logo {
-    font-size: 16px;
-    font-weight: 600;
-    margin-right: 40px;
   }
 
   &__nav {

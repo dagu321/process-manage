@@ -3,7 +3,8 @@ node_modules/
 vendor/
 
 # Build outputs
-dist/
+app-process/
+app-process-test/
 build/
 target/
 out/
@@ -11,10 +12,14 @@ out/
 *.jar
 *.war
 
-# Environment & secrets
+# Environment & secrets（团队共享的 .env.development / .env.test / .env.production 可提交）
 .env
-.env.*
+.env.local
+.env.*.local
 !.env.example
+!.env.development
+!.env.test
+!.env.production
 *.pem
 credentials.json
 
